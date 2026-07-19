@@ -1,0 +1,12 @@
+# dependencies
+node_modules/
+__pycache__/
+*.pyc
+
+# env files (secrets!)
+.env
+.env.local
+
+# build output
+.next/
+dist/
