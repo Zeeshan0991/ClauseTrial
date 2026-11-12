@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+:root {
+  /* App background — unmistakably cool gray */
+  --color-bg: #E3E6EB;
+
+  /* Sidebar — pure white, distinct from app background */
+  --color-sidebar: #FFFFFF;
+
+  /* Cards / surfaces — white, elevated from gray background */
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #F5F6F8;
+
+  /* Ink — deep cool navy */
+  --color-ink: #0D141A;
+  --color-ink-soft: #57646E;
+  --color-ink-faint: #8A96A0;
+
+  /* Forest — confirmed / good state */
+  --color-forest: #2A5233;
+  --color-forest-light: #E7F0E8;
+
+  /* Brass / gold — refined accent */
+  --color-brass: #9C7A34;
+  --color-brass-light: #F3ECD9;
+
+  /* Amber — needs review */
+  --color-amber: #B8722E;
+  --color-amber-light: #FBEEE0;
+
+  /* Rust — conflict / error */
+  --color-rust: #A64B3C;
+  --color-rust-light: #FBE9E5;
+
+  /* Cool neutral borders — clearly visible */
+  --color-border: #CBD1D9;
+  --color-border-soft: #DCE0E6;
+
+  /* Typography */
+  --font-serif: "Fraunces", serif;
+  --font-sans: "Inter", sans-serif;
+}
+
+/*
+ * Tailwind v4 theme tokens
+ * Keep these synchronized with :root above.
+ */
+@theme inline {
+  --color-bg: #E3E6EB;
+  --color-sidebar: #FFFFFF;
+
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #F5F6F8;
+
+  --color-ink: #0D141A;
+  --color-ink-soft: #57646E;
+  --color-ink-faint: #8A96A0;
+
+  --color-forest: #2A5233;
+  --color-forest-light: #E7F0E8;
+
+  --color-brass: #9C7A34;
+  --color-brass-light: #F3ECD9;
+
+  --color-amber: #B8722E;
+  --color-amber-light: #FBEEE0;
+
+  --color-rust: #A64B3C;
+  --color-rust-light: #FBE9E5;
+
+  /* Darker borders — clearly visible */
+  --color-border: #CBD1D9;
+  --color-border-soft: #DCE0E6;
+
+  --font-serif: "Fraunces", serif;
+  --font-sans: "Inter", sans-serif;
+}
+
+/* Base application styling */
+body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Display typography */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-serif);
+}
