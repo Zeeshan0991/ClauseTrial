@@ -1,9 +1,11 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, ChevronRight } from "lucide-react";
-import { Card, Button, Badge } from "@/components/ui";
+import { Card, Button } from "@/components/ui";
+import { StatusBadge } from "@/components/StatusBadge";
 import { api } from "@/lib/api";
 
 type LeaseSummary = {
@@ -117,19 +119,10 @@ export default function LeasesPage() {
                   </td>
 
                   <td className="px-5 py-3">
-                    <Badge
-                      tone={
-                        lease.status === "resolved"
-                          ? "confident"
-                          : lease.status === "review"
-                            ? "review"
-                            : lease.status === "failed"
-                              ? "conflict"
-                              : "neutral"
-                      }
-                    >
-                      {lease.status}
-                    </Badge>
+                    <StatusBadge
+                      kind="lease"
+                      status={lease.status}
+                    />
                   </td>
 
                   <td className="px-5 py-3 text-ink-soft">

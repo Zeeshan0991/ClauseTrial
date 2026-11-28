@@ -268,8 +268,8 @@ def find_fields_in_chunks(
                     "filename similarity or guesswork. If no exact "
                     "supporting passage is available, set found=false, "
                     "value=null, evidence=null, and "
-                    "source_document_id=null. Also provide a brief "
-                    "explanation in reasoning. "
+                    "source_document_id=null. Provide a very brief "
+                    "reasoning explanation (one sentence maximum). "
                     "Return exactly one finding for every requested "
                     "field using its exact field_name."
                 ),
@@ -467,9 +467,11 @@ def fill_missing_fields_via_retrieval(
     """
     Fill missing resolved fields using semantic retrieval.
 
+    Missing fields are processed in small batches to reduce the
+    chance of LLM output-token limits being reached.
+
     Existing values are preserved. Retrieved values must be
-    supported by excerpts for the exact requested field and
-    must identify the correct source document.
+    supported by exact evidence and identify the correct source document.
     """
 
     if not resolved:
@@ -492,108 +494,131 @@ def fill_missing_fields_via_retrieval(
             lease_id=lease_id,
             missing_fields=missing_fields,
         )
-
-        if not chunks:
-            return resolved
-
-        result = find_fields_in_chunks(
-            missing_fields=missing_fields,
-            chunks=chunks,
-        )
-
-        allowed_fields = set(missing_fields)
-        successfully_processed = set()
-
-        for finding in result.findings:
-            field_name = finding.field_name
-
-            if field_name not in allowed_fields:
-                continue
-
-            # Ignore duplicate successful findings, but allow a
-            # later valid finding if an earlier one was unsuccessful.
-            if field_name in successfully_processed:
-                continue
-
-            if not finding.found:
-                continue
-
-            value = finding.value
-
-            if not isinstance(value, str) or not value.strip():
-                continue
-
-            if not finding.evidence or not finding.evidence.strip():
-                continue
-
-            # The model must identify the exact source document.
-            if finding.source_document_id is None:
-                logger.warning(
-                    "Rejected retrieval for %s because no source "
-                    "document ID was returned.",
-                    field_name,
-                )
-                continue
-
-            # Match both source document ID and verbatim evidence.
-            source_chunk = next(
-                (
-                    chunk
-                    for chunk in chunks
-                    if chunk["document_id"]
-                    == finding.source_document_id
-                    and finding.evidence.strip().lower()
-                    in chunk["chunk_text"].lower()
-                ),
-                None,
-            )
-
-            if source_chunk is None:
-                logger.warning(
-                    "Rejected retrieval for %s because the returned "
-                    "source document ID and evidence could not be "
-                    "matched to a retrieved source passage.",
-                    field_name,
-                )
-                continue
-
-            # Validate the requested concept against the actual source
-            # chunk supporting this particular finding.
-            if not _supports_requested_field(
-                field_name,
-                [source_chunk],
-            ):
-                logger.warning(
-                    "Rejected retrieval for %s because the matched "
-                    "source passage does not explicitly support "
-                    "the requested contractual concept.",
-                    field_name,
-                )
-                continue
-
-            applied = _apply_retrieved_value(
-                resolved=resolved,
-                field_name=field_name,
-                value=finding.value,
-                evidence=finding.evidence,
-                source_document=source_chunk,
-                reasoning=finding.reasoning,
-            )
-
-            if applied:
-                successfully_processed.add(field_name)
-
-    except RateLimitError:
-        logger.exception(
-            "OpenRouter rate limit reached during retrieval "
-            "for lease %s.",
-            lease_id,
-        )
-
     except Exception:
         logger.exception(
-            "Retrieval fallback failed for lease %s.",
+            "Chunk search failed during retrieval for lease %s.",
             lease_id,
         )
+        return resolved
+
+    if not chunks:
+        return resolved
+
+    # Smaller batches keep each structured LLM response manageable.
+    batch_size = 3
+
+    for start in range(0, len(missing_fields), batch_size):
+        field_batch = missing_fields[start:start + batch_size]
+
+        try:
+            result = find_fields_in_chunks(
+                missing_fields=field_batch,
+                chunks=chunks,
+            )
+
+            allowed_fields = set(field_batch)
+            successfully_processed = set()
+
+            for finding in result.findings:
+                field_name = finding.field_name
+
+                if field_name not in allowed_fields:
+                    continue
+
+                # Ignore duplicate successful findings, but allow a
+                # later valid finding if an earlier one was unsuccessful.
+                if field_name in successfully_processed:
+                    continue
+
+                if not finding.found:
+                    continue
+
+                value = finding.value
+
+                if not isinstance(value, str) or not value.strip():
+                    continue
+
+                if not finding.evidence or not finding.evidence.strip():
+                    continue
+
+                # The model must identify the exact source document.
+                if finding.source_document_id is None:
+                    logger.warning(
+                        "Rejected retrieval for %s because no source "
+                        "document ID was returned.",
+                        field_name,
+                    )
+                    continue
+
+                # Match both source document ID and verbatim evidence.
+                source_chunk = next(
+                    (
+                        chunk
+                        for chunk in chunks
+                        if chunk["document_id"]
+                        == finding.source_document_id
+                        and finding.evidence.strip().lower()
+                        in chunk["chunk_text"].lower()
+                    ),
+                    None,
+                )
+
+                if source_chunk is None:
+                    logger.warning(
+                        "Rejected retrieval for %s because the returned "
+                        "source document ID and evidence could not be "
+                        "matched to a retrieved source passage.",
+                        field_name,
+                    )
+                    continue
+
+                # Validate the requested concept against the actual source
+                # chunk supporting this particular finding.
+                if not _supports_requested_field(
+                    field_name,
+                    [source_chunk],
+                ):
+                    logger.warning(
+                        "Rejected retrieval for %s because the matched "
+                        "source passage does not explicitly support "
+                        "the requested contractual concept.",
+                        field_name,
+                    )
+                    continue
+
+                applied = _apply_retrieved_value(
+                    resolved=resolved,
+                    field_name=field_name,
+                    value=finding.value,
+                    evidence=finding.evidence,
+                    source_document=source_chunk,
+                    reasoning=finding.reasoning,
+                )
+
+                if applied:
+                    successfully_processed.add(field_name)
+
+            logger.info(
+                "Retrieval batch completed for lease %s: %s fields checked.",
+                lease_id,
+                len(field_batch),
+            )
+
+        except RateLimitError:
+            logger.exception(
+                "OpenRouter rate limit reached during retrieval for lease %s. "
+                "Remaining batches will be skipped.",
+                lease_id,
+            )
+            break
+
+        except Exception:
+            # A failed batch must not prevent other batches from running.
+            logger.exception(
+                "Retrieval batch failed for lease %s. Batch fields: %s",
+                lease_id,
+                field_batch,
+            )
+            continue
 
     return resolved

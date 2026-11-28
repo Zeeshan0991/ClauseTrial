@@ -1,12 +1,22 @@
-# dependencies
-node_modules/
+# Python
+venv/
 __pycache__/
 *.pyc
 
-# env files (secrets!)
-.env
-.env.local
-
-# build output
+# Node.js
+node_modules/
 .next/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Uploaded lease documents
+Backend/uploaded_files/
+
+# Temporary backups
+.phase1-backup/
+
+# Build output
 dist/

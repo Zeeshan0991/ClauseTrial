@@ -29,6 +29,16 @@ celery_app.conf.update(
     accept_content=["json"],
     result_expires=3600,
 
+    # Acknowledge a task only after it finishes.
+    task_acks_late=True,
+
+    # Re-queue tasks if a worker process is lost.
+    task_reject_on_worker_lost=True,
+
+    # Allow long-running tasks to be cancelled if the
+    # broker connection is lost.
+    worker_cancel_long_running_tasks_on_connection_loss=True,
+
     broker_use_ssl={
         "ssl_cert_reqs": ssl.CERT_NONE,
     },

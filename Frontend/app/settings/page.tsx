@@ -32,7 +32,7 @@ export default function SettingsPage() {
           <SectionLabel>About</SectionLabel>
           <Card className="p-5">
             <p className="text-sm text-ink-soft leading-relaxed">
-              ClauseTrail extracts, reconciles, and cites commercial lease terms across
+              ClauseTrial extracts, reconciles, and cites commercial lease terms across
               original documents and amendments. Every resolved field traces back to the
               document — and where applicable, the AI reasoning — that produced it.
             </p>

@@ -15,6 +15,7 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.middleware.cors import CORSMiddleware
+from deletion import router as deletion_router
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func
 
@@ -86,6 +87,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(deletion_router)
 
 
 # ---------------------------------------

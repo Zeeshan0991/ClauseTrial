@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import { Card, Button, Badge, SectionLabel } from "@/components/ui";
 import { formatDate } from "@/lib/format";
+import { DeleteAction } from "@/components/DeleteAction";
 
 type Document = {
   id: number;
@@ -198,7 +198,6 @@ export default function LeaseDetail() {
 
         // Refresh history after all documents finish processing.
         await loadHistory();
-
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -342,6 +341,17 @@ export default function LeaseDetail() {
               Review
             </Button>
           </Link>
+
+          <DeleteAction
+            path={`/leases/${leaseId}`}
+            label="Delete lease"
+            title={`Delete ${lease.property_name}?`}
+            description={`This permanently deletes the lease, its ${lease.documents.length} ${
+              lease.documents.length === 1 ? "document" : "documents"
+            } (the original and any amendments), their extracted data, and any manual corrections. This cannot be undone.`}
+            successTitle="Lease deleted"
+            redirectTo="/leases"
+          />
         </div>
       </div>
 

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -11,7 +12,9 @@ import {
   AlertTriangle,
   GitMerge,
 } from "lucide-react";
-import { Card, Button, Badge } from "@/components/ui";
+
+import { Card, Button } from "@/components/ui";
+import { StatusBadge } from "@/components/StatusBadge";
 import { api } from "@/lib/api";
 
 type Stats = {
@@ -117,7 +120,7 @@ export default function Dashboard() {
         </h1>
 
         <p className="text-ink-soft mt-3 max-w-xl leading-relaxed">
-          ClauseTrail extracts, reconciles, and cites lease terms across your
+          ClauseTrial extracts, reconciles, and cites lease terms across your
           original documents and every amendment — so you always know what
           currently governs, and why.
         </p>
@@ -236,7 +239,10 @@ export default function Dashboard() {
                     </td>
 
                     <td className="px-5 py-3">
-                      <StatusBadge status={lease.status} />
+                      <StatusBadge
+                        kind="lease"
+                        status={lease.status}
+                      />
                     </td>
 
                     <td className="px-5 py-3 text-ink-soft">
@@ -269,37 +275,6 @@ function Th({ children }: { children?: React.ReactNode }) {
       {children}
     </th>
   );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const map: Record<
-    string,
-    {
-      tone: "neutral" | "confident" | "review" | "conflict";
-      label: string;
-    }
-  > = {
-    processing: {
-      tone: "neutral",
-      label: "Processing",
-    },
-    resolved: {
-      tone: "confident",
-      label: "Resolved",
-    },
-    review: {
-      tone: "review",
-      label: "Needs Review",
-    },
-    failed: {
-      tone: "conflict",
-      label: "Failed",
-    },
-  };
-
-  const cfg = map[status] ?? map.processing;
-
-  return <Badge tone={cfg.tone}>{cfg.label}</Badge>;
 }
 
 function EmptyState() {

@@ -1,92 +1,92 @@
 @import "tailwindcss";
 
+/* Colour tokens. `static` always emits the CSS variables, so var(--color-*) works anywhere. */
+@theme static {
+  --color-bg: #F4F5F7;
+  --color-sidebar: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #FAFBFC;
+  --color-surface-sunken: #EEF0F3;
+
+  --color-ink: #131C24;
+  --color-ink-soft: #55626D;      /* secondary text, about 5:1 */
+  --color-ink-faint: #606C76; /* labels and metadata, about 4.5:1 */
+  --color-ink-disabled: #9AA4AD;  /* decorative or disabled only */
+
+  --color-forest: #2A5233;
+  --color-forest-light: #E5EFE7;
+
+  --color-brass: #A3803A;         /* fills, borders, icons */
+  --color-brass-ink: #7A5C20;     /* brass used as text or button fill */
+  --color-brass-light: #F3ECD9;
+
+  --color-amber: #B8722E;
+  --color-amber-ink: #8F5518;
+  --color-amber-light: #FBEEE0;
+
+  --color-rust: #A64B3C;
+  --color-rust-light: #FBE9E5;
+
+  --color-border: #DADEE4;
+  --color-border-soft: #E8EBEF;
+  --color-border-strong: #C3C9D1;
+}
+
+/* Fonts: unchanged */
 :root {
-  /* App background — unmistakably cool gray */
-  --color-bg: #E3E6EB;
-
-  /* Sidebar — pure white, distinct from app background */
-  --color-sidebar: #FFFFFF;
-
-  /* Cards / surfaces — white, elevated from gray background */
-  --color-surface: #FFFFFF;
-  --color-surface-raised: #F5F6F8;
-
-  /* Ink — deep cool navy */
-  --color-ink: #0D141A;
-  --color-ink-soft: #57646E;
-  --color-ink-faint: #8A96A0;
-
-  /* Forest — confirmed / good state */
-  --color-forest: #2A5233;
-  --color-forest-light: #E7F0E8;
-
-  /* Brass / gold — refined accent */
-  --color-brass: #9C7A34;
-  --color-brass-light: #F3ECD9;
-
-  /* Amber — needs review */
-  --color-amber: #B8722E;
-  --color-amber-light: #FBEEE0;
-
-  /* Rust — conflict / error */
-  --color-rust: #A64B3C;
-  --color-rust-light: #FBE9E5;
-
-  /* Cool neutral borders — clearly visible */
-  --color-border: #CBD1D9;
-  --color-border-soft: #DCE0E6;
-
-  /* Typography */
   --font-serif: "Fraunces", serif;
   --font-sans: "Inter", sans-serif;
 }
-
-/*
- * Tailwind v4 theme tokens
- * Keep these synchronized with :root above.
- */
 @theme inline {
-  --color-bg: #E3E6EB;
-  --color-sidebar: #FFFFFF;
-
-  --color-surface: #FFFFFF;
-  --color-surface-raised: #F5F6F8;
-
-  --color-ink: #0D141A;
-  --color-ink-soft: #57646E;
-  --color-ink-faint: #8A96A0;
-
-  --color-forest: #2A5233;
-  --color-forest-light: #E7F0E8;
-
-  --color-brass: #9C7A34;
-  --color-brass-light: #F3ECD9;
-
-  --color-amber: #B8722E;
-  --color-amber-light: #FBEEE0;
-
-  --color-rust: #A64B3C;
-  --color-rust-light: #FBE9E5;
-
-  /* Darker borders — clearly visible */
-  --color-border: #CBD1D9;
-  --color-border-soft: #DCE0E6;
-
   --font-serif: "Fraunces", serif;
   --font-sans: "Inter", sans-serif;
 }
 
-/* Base application styling */
-body {
-  background-color: var(--color-bg);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
+/* Type scale, elevation, motion */
+@theme {
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 1rem;
+  --text-title: 1.875rem;
+  --text-title--line-height: 2.25rem;
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.75rem;
+  --text-stat: 2.25rem;
+  --text-stat--line-height: 2.5rem;
+  --tracking-eyebrow: 0.08em;
+
+  --shadow-card: 0 1px 2px rgb(16 24 32 / 0.05), 0 1px 3px rgb(16 24 32 / 0.04);
+  --shadow-raised: 0 4px 12px rgb(16 24 32 / 0.08);
+  --shadow-overlay: 0 12px 32px rgb(16 24 32 / 0.18);
+
+  --animate-slide-in: slide-in-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+  @keyframes slide-in-right {
+    from { transform: translateX(24px); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
 }
 
-/* Display typography */
-h1,
-h2,
-h3,
-.font-display {
-  font-family: var(--font-serif);
+@layer base {
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, .font-display { font-family: var(--font-serif); }
+  :focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; }
+  ::selection { background: var(--color-brass-light); color: var(--color-ink); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

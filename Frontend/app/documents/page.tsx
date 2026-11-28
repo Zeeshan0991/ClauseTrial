@@ -1,20 +1,34 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FileText, AlertCircle, RefreshCw } from "lucide-react";
-import { Card, Badge, Button } from "@/components/ui";
-import { api } from "@/lib/api";
+import { FileText } from "lucide-react";
+import { Page, PageHeader } from "@/components/Page";
+import { Card } from "@/components/ui";
+import { StatusBadge } from "@/components/StatusBadge";
+import {
+  EmptyState,
+  ErrorState,
+  SkeletonRows,
+} from "@/components/feedback";
+import { DeleteAction } from "@/components/DeleteAction";
+import { useApi } from "@/lib/useApi";
+import { formatDate } from "@/lib/format";
 
 type DocRow = {
   id: number;
+  lease_id: number;
+  property_name: string | null;
   filename: string;
   document_type: string;
   effective_date: string | null;
   status: string;
-  lease_id: number;
-  property_name: string | null;
+};
+
+const isFinished = (status: string) => {
+  const normalized = status?.toLowerCase();
+
+  return normalized === "completed" || normalized === "failed";
 };
 
 function formatDocumentType(type: string): string {
@@ -24,176 +38,102 @@ function formatDocumentType(type: string): string {
   if (normalized === "amendment") return "Amendment";
 
   return normalized
-    ? normalized.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+    ? normalized
+        .replace(/[_-]+/g, " ")
+        .replace(/\b\w/g, (c) => c.toUpperCase())
     : "Unspecified type";
 }
 
-function formatDate(date: string | null): string {
-  if (!date) return "Date not provided";
-
-  const match = date.match(/^(\d{4}-\d{2}-\d{2})/);
-
-  return match ? match[1] : date;
-}
-
-function statusTone(status: string): "confident" | "conflict" | "neutral" {
-  const normalized = status?.toLowerCase();
-
-  if (normalized === "completed" || normalized === "resolved") {
-    return "confident";
-  }
-
-  if (normalized === "failed") {
-    return "conflict";
-  }
-
-  return "neutral";
-}
-
 export default function DocumentsPage() {
-  const [docs, setDocs] = useState<DocRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const {
+    data,
+    error,
+    loading,
+    reload,
+  } = useApi<DocRow[]>("/documents");
 
-  async function loadDocuments() {
-    setLoading(true);
-    setError("");
-
-    try {
-      const response = await fetch(api("/documents"));
-
-      if (!response.ok) {
-        throw new Error(
-          `Unable to load documents (HTTP ${response.status}).`
-        );
-      }
-
-      const data: unknown = await response.json();
-
-      if (!Array.isArray(data)) {
-        throw new Error("The documents API returned an unexpected response.");
-      }
-
-      setDocs(data as DocRow[]);
-    } catch (err) {
-      console.error("Failed to load documents:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong while loading documents."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void loadDocuments();
-  }, []);
+  const docs = data ?? [];
 
   return (
-    <div className="max-w-5xl mx-auto px-6 sm:px-10 py-12">
-      <p className="text-[11px] font-semibold text-brass tracking-wider uppercase mb-2">
-        Documents
-      </p>
-
-      <div className="flex items-end justify-between gap-4 mb-8">
-        <div>
-          <h1 className="font-serif text-3xl text-ink">All Documents</h1>
-          <p className="text-sm text-ink-soft mt-2">
-            All uploaded lease documents, including originals and amendments.
-          </p>
-        </div>
-
-        {!loading && !error && (
-          <p className="text-sm text-ink-soft shrink-0">
-            {docs.length} {docs.length === 1 ? "document" : "documents"}
-          </p>
-        )}
-      </div>
+    <Page>
+      <PageHeader
+        eyebrow="Documents"
+        title="All documents"
+        description={
+          data
+            ? `${docs.length} ${
+                docs.length === 1 ? "document" : "documents"
+              } across all leases.`
+            : undefined
+        }
+      />
 
       <Card className="overflow-hidden">
-        {loading ? (
-          <div
-            className="p-8 text-sm text-ink-soft"
-            role="status"
-            aria-live="polite"
-          >
-            Loading documents...
-          </div>
-        ) : error ? (
-          <div className="px-6 py-12 text-center">
-            <AlertCircle
-              size={28}
-              className="mx-auto mb-3 text-ink-soft"
-            />
-            <h2 className="text-base font-medium text-ink">
-              Could not load documents
-            </h2>
-            <p className="text-sm text-ink-soft mt-2 mb-5">{error}</p>
-            <Button onClick={() => void loadDocuments()}>
-              <RefreshCw size={14} className="mr-2" />
-              Try again
-            </Button>
-          </div>
+        {error && !data ? (
+          <ErrorState error={error} onRetry={reload} />
+        ) : loading && !data ? (
+          <SkeletonRows rows={5} />
         ) : docs.length === 0 ? (
-          <div className="px-8 py-16 text-center">
-            <FileText
-              size={30}
-              className="mx-auto mb-3 text-ink-soft"
-            />
-            <h2 className="text-base font-medium text-ink">
-              No documents yet
-            </h2>
-            <p className="text-sm text-ink-soft mt-2">
-              Upload a lease document to see it listed here.
-            </p>
-            <Link
-              href="/new"
-              className="inline-block mt-5 text-sm font-medium text-ink underline underline-offset-4"
-            >
-              Create a lease
-            </Link>
-          </div>
+          <EmptyState
+            icon={FileText}
+            title="No documents yet"
+            description="Documents you upload to a lease will appear here."
+          />
         ) : (
           <div className="divide-y divide-border-soft">
             {docs.map((doc) => (
-              <Link
+              <div
                 key={doc.id}
-                href={`/leases/${doc.lease_id}`}
-                className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-surface-raised transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
+                className="flex items-center gap-3 pr-3 transition-colors hover:bg-surface-raised"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <Link
+                  href={`/leases/${doc.lease_id}/documents/${doc.id}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 px-5 py-3.5"
+                >
                   <FileText
-                    size={18}
-                    className="text-ink-soft shrink-0"
+                    size={16}
+                    className="shrink-0 text-ink-soft"
+                    aria-hidden
                   />
 
-                  <div className="min-w-0">
-                    <p className="text-sm text-ink font-medium truncate">
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-ink">
                       {doc.filename || "Untitled document"}
-                    </p>
+                    </span>
 
-                    <p className="text-xs text-ink-soft mt-1 truncate">
-                      {doc.property_name || `Lease #${doc.lease_id}`}
+                    <span className="block truncate text-xs text-ink-soft">
+                      {doc.property_name ?? `Lease #${doc.lease_id}`}
                       {" · "}
                       {formatDocumentType(doc.document_type)}
                       {" · "}
                       {formatDate(doc.effective_date)}
-                    </p>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </Link>
 
-                <Badge
-                  tone={statusTone(doc.status)}
-                  >
-                  {doc.status || "unknown"}
-                </Badge>
-              </Link>
+                <StatusBadge
+                  kind="document"
+                  status={doc.status || "unknown"}
+                />
+
+                <DeleteAction
+                  compact
+                  path={`/documents/${doc.id}`}
+                  label={`Delete ${doc.filename || "document"}`}
+                  title="Delete this document?"
+                  description={
+                    isFinished(doc.status)
+                      ? "This permanently removes the document, its extracted data and its stored file. The lease and its other documents are kept, and the lease's resolved values are recalculated without it."
+                      : "This document is still being processed, or got stuck. Deleting it discards any partial results. The lease and its other documents are kept."
+                  }
+                  successTitle="Document deleted"
+                  onDeleted={reload}
+                />
+              </div>
             ))}
           </div>
         )}
       </Card>
-    </div>
+    </Page>
   );
 }
